@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pop &amp; Swirl — Yogurt Shop Game</title>
+<meta name="description" content="Pop &amp; Swirl — a cozy arcade game: run your own frozen-yogurt shop. Match orders, earn tips, and unlock flavors, toppings &amp; perks. Free to play in your browser, on desktop or mobile.">
+<meta property="og:title" content="Pop &amp; Swirl — Yogurt Shop Game">
+<meta property="og:description" content="Run your own frozen-yogurt shop: match orders, earn tips, unlock flavors, toppings &amp; perks. Play free in your browser!">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://robbbrady.github.io/pop-n-swirl/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1198">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍦</text></svg>">
+<style>
+  :root{
+    --pink:#ff7eb6; --pink2:#ffb3d1; --cream:#fff7f0; --plum:#4a2b4f;
+    --mint:#8fe3cf; --grape:#b28dff; --gold:#ffcf5c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:radial-gradient(1200px 700px at 20% -10%, #ffd6e8 0%, transparent 60%),
+               radial-gradient(1000px 600px at 90% 110%, #d6c8ff 0%, transparent 55%),
+               linear-gradient(160deg,#fff1f7 0%,#f3edff 55%,#e8fbf5 100%);
+    color:var(--plum);
+    overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #wrap{position:relative;width:min(96vw,1000px);}
+  #stage{
+    position:relative;width:100%;aspect-ratio:16/10;
+    border-radius:24px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(74,43,79,.28), 0 4px 14px rgba(74,43,79,.18);
+    border:3px solid #ffffffcc;
+  }
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute;top:12px;left:12px;right:12px;
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:5;
+  }
+  button{touch-action:manipulation;}
+  .pill{
+    background:rgba(255,255,255,.75);backdrop-filter:blur(8px);
+    border:2px solid #fff;border-radius:999px;padding:6px 14px;
+    font-weight:700;font-size:clamp(11px,1.6vw,15px);
+    box-shadow:0 4px 12px rgba(74,43,79,.15);
+    display:flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .pill b{color:#e0518f;}
+  #hud .spacer{flex:1;}
+  #shopBtn{
+    pointer-events:auto;cursor:pointer;border:none;
+    background:linear-gradient(135deg,var(--pink),var(--grape));
+    color:#fff;font-weight:800;font-size:clamp(11px,1.6vw,15px);
+    border-radius:999px;padding:8px 18px;letter-spacing:.4px;
+    box-shadow:0 6px 16px rgba(224,81,143,.45);
+    transition:transform .12s;
+  }
+  #shopBtn:hover{transform:translateY(-2px) scale(1.04);}
+  #pauseBtn{
+    pointer-events:auto;cursor:pointer;border:none;
+    background:linear-gradient(135deg,#8fe3cf,#5cc9b6);
+    color:#155446;font-weight:800;font-size:clamp(11px,1.6vw,15px);
+    border-radius:999px;padding:8px 16px;letter-spacing:.4px;
+    box-shadow:0 6px 16px rgba(60,180,150,.4);
+    transition:transform .12s;
+  }
+  #pauseBtn:hover{transform:translateY(-2px) scale(1.04);}
+  #musicBtn{
+    pointer-events:auto;cursor:pointer;border:none;
+    background:linear-gradient(135deg,#ffd76e,#ffb347);
+    color:#7a5410;font-weight:800;font-size:clamp(11px,1.6vw,15px);
+    border-radius:999px;padding:8px 16px;letter-spacing:.4px;
+    box-shadow:0 6px 16px rgba(255,179,71,.4);
+    transition:transform .12s;
+  }
+  #musicBtn:hover{transform:translateY(-2px) scale(1.04);}
+  #clockPill{padding:4px 14px 4px 6px;flex:none;}
+  #clockPill canvas{display:block;width:34px;height:34px;flex:none;}
+  #cupDock{
+    position:absolute;left:12px;bottom:12px;z-index:5;pointer-events:none;
+    background:rgba(255,255,255,.75);backdrop-filter:blur(8px);
+    border:2px solid #fff;border-radius:16px;padding:8px 12px;
+    font-size:clamp(10px,1.5vw,13px);font-weight:700;min-width:150px;
+    box-shadow:0 4px 12px rgba(74,43,79,.15);
+  }
+  #cupDock .row{display:flex;align-items:center;gap:6px;margin-top:3px;}
+  #hint{
+    position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+    z-index:5;pointer-events:none;
+    background:rgba(74,43,79,.85);color:#fff;font-weight:700;
+    border-radius:999px;padding:7px 18px;font-size:clamp(11px,1.7vw,15px);
+    opacity:0;transition:opacity .15s;white-space:nowrap;
+    box-shadow:0 6px 18px rgba(0,0,0,.3);
+  }
+  #hint.on{opacity:1;}
+  #hint kbd{
+    background:#fff;color:var(--plum);border-radius:5px;padding:1px 7px;
+    font-family:inherit;font-weight:800;margin:0 2px;
+  }
+
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:absolute;inset:0;z-index:20;display:flex;
+    align-items:center;justify-content:center;flex-direction:column;
+    background:rgba(74,43,79,.45);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  .overlay.show{opacity:1;pointer-events:auto;}
+  .card{
+    background:linear-gradient(170deg,#fffdfa,#fff0f7);
+    border-radius:26px;padding:clamp(18px,4vw,36px);
+    width:min(88%,560px);max-height:86%;overflow:auto;
+    box-shadow:0 30px 80px rgba(0,0,0,.35);
+    border:3px solid #fff;text-align:center;
+  }
+  .logo{
+    font-size:clamp(30px,6vw,52px);font-weight:900;letter-spacing:1px;
+    background:linear-gradient(120deg,#ff5da0,#b28dff 55%,#39c6a5);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    line-height:1.05;
+  }
+  .tag{margin-top:6px;font-weight:700;color:#9a6b96;font-size:clamp(12px,2vw,15px);}
+  .howto{
+    margin:18px auto 4px;text-align:left;font-size:clamp(12px,1.8vw,14.5px);
+    line-height:1.75;color:#5c3a5f;
+  }
+  .howto b{color:#e0518f;}
+  .bigbtn{
+    margin-top:18px;border:none;cursor:pointer;
+    background:linear-gradient(135deg,#ff5da0,#b28dff);
+    color:#fff;font-weight:900;font-size:clamp(15px,2.4vw,19px);
+    padding:13px 40px;border-radius:999px;letter-spacing:1px;
+    box-shadow:0 10px 26px rgba(224,81,143,.5);
+    transition:transform .12s;
+  }
+  .bigbtn:hover{transform:scale(1.06);}
+
+  /* ---------- Shop ---------- */
+  #shopCard{width:min(92%,760px);text-align:left;}
+  #shopCard h2{text-align:center;font-size:clamp(20px,3.4vw,28px);color:#e0518f;}
+  #shopCard .sub{text-align:center;font-weight:700;color:#9a6b96;font-size:clamp(11px,1.7vw,13px);margin-bottom:12px;}
+  .shopSection{margin-top:14px;}
+  .shopSection h3{font-size:clamp(12px,2vw,15px);color:#7d5a80;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .item{
+    background:#fff;border:2px solid #f4dff0;border-radius:16px;padding:10px;
+    display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .item:not(.owned):hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(224,81,143,.2);}
+  .item .ico{font-size:26px;line-height:1;}
+  .item .nm{font-weight:800;font-size:13px;}
+  .item .ds{font-size:11px;color:#9a6b96;line-height:1.35;}
+  .item button{
+    border:none;cursor:pointer;border-radius:999px;padding:6px 14px;
+    font-weight:800;font-size:12px;color:#fff;
+    background:linear-gradient(135deg,#ff5da0,#b28dff);
+    transition:transform .1s, opacity .2s;
+  }
+  .item button:hover{transform:scale(1.05);}
+  .item button:disabled{background:#d9c9d6;cursor:default;transform:none;}
+  .item.owned{border-color:#a9e8d3;background:#f2fff9;}
+  .item.owned .tag{font-size:11px;font-weight:800;color:#1fa97c;}
+
+  /* ---------- Touch controls ---------- */
+  #touch{position:absolute;inset:0;z-index:6;pointer-events:none;display:none;}
+  #actBtn{
+    position:absolute;right:18px;bottom:18px;width:74px;height:74px;border-radius:50%;
+    background:linear-gradient(135deg,#ff5da0,#b28dff);color:#fff;font-weight:900;font-size:22px;
+    display:flex;align-items:center;justify-content:center;pointer-events:auto;
+    box-shadow:0 8px 20px rgba(224,81,143,.5);border:3px solid #fff;
+  }
+  @media (pointer:coarse){#touch{display:block;}}
+
+  /* ---------- Small screens / phones ---------- */
+  @media (max-width:640px){
+    #hud{gap:6px;top:8px;left:8px;right:8px;}
+    .pill{padding:4px 10px;border-width:1.5px;}
+    #pauseBtn,#musicBtn,#shopBtn{padding:6px 12px;}
+    #cupDock{min-width:118px;padding:5px 9px;bottom:8px;left:8px;}
+    #actBtn{width:86px;height:86px;font-size:26px;right:12px;bottom:12px;}
+    #hint{bottom:8px;font-size:11px;padding:6px 12px;}
+  }
+  #rotateHint{
+    position:absolute;bottom:54px;left:50%;transform:translateX(-50%);
+    z-index:15;pointer-events:none;opacity:0;
+    background:rgba(74,43,79,.92);color:#fff;font-weight:700;font-size:12px;
+    border-radius:999px;padding:8px 16px;white-space:nowrap;
+    box-shadow:0 6px 18px rgba(0,0,0,.3);
+  }
+  @media (orientation:portrait) and (max-width:820px){
+    #rotateHint{animation:rotateFade 7s ease forwards .8s;}
+  }
+  @keyframes rotateFade{
+    0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="cv" width="960" height="600"></canvas>
+
+    <div id="hud">
+      <div class="pill">💰 <b id="money">$0</b></div>
+      <div class="pill">😋 Served <b id="served">0</b></div>
+      <div class="pill">💔 Lost <b id="lost">0</b></div>
+      <div class="spacer"></div>
+      <div class="pill" id="clockPill">
+        <canvas id="clockCv" width="34" height="34"></canvas>
+        <span>Day <b id="dayNum">1</b> · <b id="clockTime">10:00 AM</b></span>
+      </div>
+      <button id="musicBtn">🎵 Music</button>
+      <button id="pauseBtn">⏸️ Pause (P)</button>
+      <button id="shopBtn">🛍️ Shop (B)</button>
+    </div>
+
+    <div id="cupDock">🥤 Your cup<div class="row" id="cupInfo">empty — grab a flavor!</div></div>
+    <div id="hint"></div>
+    <div id="rotateHint">↻ Rotate your phone for a bigger view</div>
+
+    <div id="touch"><div id="actBtn">E</div></div>
+
+    <!-- Title screen -->
+    <div class="overlay show" id="title">
+      <div class="card">
+        <div class="logo">🍦 Pop &amp; Swirl</div>
+        <div class="tag">Build the ultimate frozen-yogurt shop — flavor by flavor!</div>
+        <div class="howto">
+          🕹️ <b>Move</b> with <b>WASD / arrows</b> (or touch joystick)<br>
+          🧊 <b>Grab flavor</b> at a freezer, 🍡 <b>add toppings</b> at the bar<br>
+          🤲 Press <b>E / Space</b> to grab, then serve at the counter<br>
+          ⏳ Match the order in the bubble before patience runs out!<br>
+          💰 Earn cash → unlock new <b>flavors, toppings &amp; perks</b> in the Shop
+        </div>
+        <button class="bigbtn" id="startBtn">▶ Open the Shop</button>
+      </div>
+    </div>
+
+    <!-- Pause screen -->
+    <div class="overlay" id="pauseOv">
+      <div class="card">
+        <div class="logo" style="font-size:clamp(24px,4.5vw,38px)">⏸️ Paused</div>
+        <div class="tag">The yogurt can wait…</div>
+        <button class="bigbtn" id="resumeBtn">▶ Resume</button>
+      </div>
+    </div>
+
+    <!-- End of day -->
+    <div class="overlay" id="dayEnd">
+      <div class="card">
+        <div class="logo" style="font-size:clamp(24px,4.5vw,38px)">🌙 Day <span id="deDay">1</span> Complete!</div>
+        <div class="tag">Closing time — counting today's yogurt sales</div>
+        <div class="howto" style="text-align:center;margin-top:14px;">
+          🥤 Yogurt sales today: <b id="deEarned">$0</b><br>
+          😋 Customers served: <b id="deServed">0</b> &nbsp;·&nbsp; 💔 Lost: <b id="deLost">0</b><br>
+          💰 Total balance: <b id="deTotal">$0</b>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
+          <button class="bigbtn" id="dayShopBtn" style="background:linear-gradient(135deg,#39c6a5,#5cc9b6);box-shadow:0 10px 26px rgba(57,198,165,.45);">🛍️ Spend Money</button>
+          <button class="bigbtn" id="nextDayBtn">▶ Start Day 2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shop screen -->
+    <div class="overlay" id="shop">
+      <div class="card" id="shopCard">
+        <h2>🛍️ Upgrade Your Shop</h2>
+        <div class="sub">Balance: <span id="shopMoney">$0</span> — game is paused</div>
+        <div id="shopBody"></div>
+        <div style="text-align:center"><button class="bigbtn" id="closeShop">Back to Shop Floor</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   POP & SWIRL — single-file yogurt shop game
+   ===================================================================== */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const W = 960, H = 600;
+
+/* ---------------- Data ---------------- */
+const FLAVORS = [
+  {id:"vanilla",    name:"Vanilla",     emoji:"🍦", color:"#fff3d6", price:0},
+  {id:"strawberry", name:"Strawberry",  emoji:"🍓", color:"#ff9db8", price:40},
+  {id:"matcha",     name:"Matcha",      emoji:"🍵", color:"#a8d98a", price:90},
+  {id:"chocolate",  name:"Chocolate",   emoji:"🍫", color:"#9b6a4a", price:130},
+  {id:"mango",      name:"Mango",       emoji:"🥭", color:"#ffc75f", price:180},
+  {id:"blueberry",  name:"Blueberry",   emoji:"🫐", color:"#8f9bff", price:240},
+  {id:"taro",       name:"Taro",        emoji:"🍠", color:"#c9a3ff", price:320},
+];
+const TOPPINGS = [
+  {id:"boba",   name:"Popping Boba",  emoji:"🟣", price:0},
+  {id:"jelly",  name:"Jelly Cubes",   emoji:"🧊", price:50},
+  {id:"gummy",  name:"Gummy Bears",   emoji:"🍬", price:100},
+  {id:"cookie", name:"Cookie Crumble",emoji:"🍪", price:160},
+  {id:"pudding",name:"Pudding Pop",   emoji:"🍮", price:220},
+];
+const PERKS = [
+  {id:"speed",  name:"Sneakers",        emoji:"👟", desc:"+30% move speed",            price:75},
+  {id:"tips",   name:"Tip Jar",         emoji:"🫙", desc:"Tips earned +50%",           price:120},
+  {id:"bench",  name:"Comfy Bench",     emoji:"🛋️", desc:"Customers wait 40% longer", price:150},
+  {id:"neon",   name:"Neon Sign",       emoji:"✨", desc:"Customers arrive faster",    price:200},
+];
+
+const state = {
+  running:false, money:0, served:0, lost:0,
+  day:1, dayTime:0, dayLength:120, paused:false, dayOver:false,
+  dailyEarned:0, dailyServed:0, dailyLost:0,
+  unlockedFlavors:new Set(["vanilla"]),
+  unlockedToppings:new Set(["boba"]),
+  perks:new Set(),
+  carried:{flavor:null, toppings:[]},
+};
+const DAY_OPEN_HOUR = 10, DAY_CLOSE_HOUR = 18; // 8 shop hours per day
+
+/* ---------------- Layout ---------------- */
+const FLOOR = {x:20, y:150, w:W-40, h:H-170};           // walkable area
+const COUNTER = {x:340, y:215, w:280, h:70};            // solid counter (aisle behind it)
+const DOOR = {x:430, y:568, w:100};
+const SERVE_POINT = {x:480, y:246}; // on the counter — serve from the staff side
+
+function flavorStations(){
+  return FLAVORS.map((f,i)=>({
+    flavor:f, x:60, y:200 + i*58, r:44,
+  }));
+}
+function toppingStations(){
+  return TOPPINGS.map((t,i)=>({
+    topping:t, x:W-60, y:190 + i*66, r:40,
+  }));
+}
+const QUEUE = [0,1,2,3,4].map(i=>({x:480, y:350 + i*50}));
+
+/* ---------------- Entities ---------------- */
+const player = {x:480, y:182, r:16, speed:150, face:0, bob:0, moveTarget:null}; // start behind the counter
+let customers = [], particles = [], floats = [], spawnTimer = 2.5;
+const custColors = ["#ffd6a5","#bdb2ff","#a0e7e5","#ffb7b2","#caffbf","#ffc6ff","#9bf6ff","#fdffb6"];
+
+/* ---------------- Audio ---------------- */
+let AC = null;
+function beep(freq, dur=0.09, type="sine", vol=0.18){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + dur);
+  }catch(e){}
+}
+const sfx = {
+  grab:()=>beep(660,.08,"triangle"),
+  serve:()=>{beep(523,.09);setTimeout(()=>beep(784,.12),90);},
+  coin:()=>beep(1046,.07,"square",.1),
+  wrong:()=>beep(160,.25,"sawtooth",.12),
+  angry:()=>beep(120,.3,"sawtooth",.1),
+  buy:()=>{beep(587,.08);setTimeout(()=>beep(880,.1),80);},
+};
+
+/* ---------------- Background Music (generative, WebAudio) ---------------- */
+let musicOn = false, musicGain = null, musicEcho = null, musicTimer = null;
+let nextChordTime = 0, nextNoteTime = 0, chordIdx = 0;
+const CHORDS = [
+  [261.63, 329.63, 392.00, 493.88], // Cmaj7
+  [220.00, 261.63, 329.63, 392.00], // Am7
+  [174.61, 220.00, 261.63, 329.63], // Fmaj7
+  [196.00, 246.94, 293.66, 392.00], // Gadd9-ish, warm resolve
+];
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50]; // C pentatonic
+const CHORD_DUR = 4; // seconds per chord
+
+function initMusic(){
+  if(musicGain || !AC) return;
+  musicGain = AC.createGain(); musicGain.gain.value = 0;
+  musicEcho = AC.createDelay(1.0); musicEcho.delayTime.value = 0.38;
+  const fb = AC.createGain(); fb.gain.value = 0.28;
+  const wet = AC.createGain(); wet.gain.value = 0.3;
+  musicEcho.connect(fb); fb.connect(musicEcho);
+  musicEcho.connect(wet); wet.connect(musicGain);
+  musicGain.connect(AC.destination);
+  nextChordTime = AC.currentTime + 0.1;
+  nextNoteTime = AC.currentTime + 1.2;
+  if(!musicTimer) musicTimer = setInterval(musicTick, 200);
+}
+function padNote(f, t, dur){
+  const o1 = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain();
+  o1.type = "sine"; o2.type = "triangle";
+  o1.frequency.value = f; o2.frequency.value = f; o2.detune.value = 4;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.035, t + 1.6);
+  g.gain.setValueAtTime(0.035, t + Math.max(1.7, dur - 1.8));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o1.connect(g); o2.connect(g); g.connect(musicGain);
+  o1.start(t); o2.start(t); o1.stop(t + dur + 0.1); o2.stop(t + dur + 0.1);
+}
+function pluck(f, t){ // music-box note with echo tail
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = "sine"; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.09, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+  o.connect(g); g.connect(musicGain); g.connect(musicEcho);
+  o.start(t); o.stop(t + 1.7);
+}
+function musicTick(){
+  if(!musicOn || !AC) return;
+  const now = AC.currentTime;
+  // duck the music while paused / at day's end
+  const target = (state.paused || state.dayOver || !state.running) ? 0.07 : 0.3;
+  musicGain.gain.setTargetAtTime(target, now, 0.4);
+  // if we fell behind (e.g. toggled back on), resync instead of bursting
+  if(nextChordTime < now) nextChordTime = now + 0.05;
+  if(nextNoteTime < now) nextNoteTime = now + 0.2;
+  while(nextChordTime < now + 0.5){
+    const chord = CHORDS[chordIdx % CHORDS.length];
+    chord.forEach(f => padNote(f, nextChordTime, CHORD_DUR + 1.5));
+    chordIdx++; nextChordTime += CHORD_DUR;
+  }
+  while(nextNoteTime < now + 0.5){
+    if(Math.random() < 0.65) pluck(PENTA[Math.floor(Math.random()*PENTA.length)], nextNoteTime);
+    nextNoteTime += 0.45 + Math.random()*0.7;
+  }
+}
+function updateMusicBtn(){
+  document.getElementById("musicBtn").textContent = musicOn ? "🎵 Music On" : "🔇 Music Off";
+}
+function toggleMusic(){
+  musicOn = !musicOn;
+  if(musicOn){ initMusic(); }
+  else if(musicGain){ musicGain.gain.setTargetAtTime(0, AC.currentTime, 0.2); }
+  updateMusicBtn();
+}
+
+/* ---------------- Input ---------------- */
+const keys = {};
+addEventListener("keydown", e=>{
+  keys[e.key.toLowerCase()] = true;
+  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault();
+  player.moveTarget = null; // keyboard cancels tap-to-move
+  if(e.key.toLowerCase()==="b") toggleShop();
+  if(e.key.toLowerCase()==="p" && state.running && !state.dayOver && !shopOpen) setPaused(!state.paused);
+  if((e.key.toLowerCase()==="e" || e.key===" " || e.key==="Enter") && !state.paused) tryInteract();
+});
+addEventListener("keyup", e=>{ keys[e.key.toLowerCase()] = false; });
+
+/* touch: left 60% of the canvas = floating joystick (quick tap = tap-to-move),
+   right 40% = tap-to-move */
+const touch = {active:false, id:null, ox:0, oy:0, dx:0, dy:0};
+let tapCandidate = null;
+function toCanvasXY(clientX, clientY){
+  const rect = cv.getBoundingClientRect();
+  return { x:(clientX-rect.left) * (W/rect.width), y:(clientY-rect.top) * (H/rect.height),
+           frac:(clientX-rect.left)/rect.width };
+}
+cv.addEventListener("touchstart", e=>{
+  if(AC && AC.state === "suspended") AC.resume(); // iOS audio unlock
+  for(const t of e.changedTouches){
+    const p = toCanvasXY(t.clientX, t.clientY);
+    if(p.frac < 0.6 && !touch.active){
+      touch.active = true; touch.id = t.identifier;
+      touch.ox = p.x; touch.oy = p.y; touch.dx = 0; touch.dy = 0; // canvas coords
+      tapCandidate = {id:t.identifier, x:p.x, y:p.y, t:performance.now(), cx:t.clientX, cy:t.clientY};
+    } else if(state.running && !shopOpen && !state.paused && !state.dayOver){
+      player.moveTarget = {x:p.x, y:p.y, interact: stationNearPoint(p.x, p.y)};
+    }
+  }
+  e.preventDefault();
+},{passive:false});
+cv.addEventListener("touchmove", e=>{
+  for(const t of e.changedTouches){
+    if(touch.active && t.identifier===touch.id){
+      const p = toCanvasXY(t.clientX, t.clientY);
+      touch.dx = Math.max(-1,Math.min(1,(p.x-touch.ox)/45));
+      touch.dy = Math.max(-1,Math.min(1,(p.y-touch.oy)/45));
+    }
+  }
+  e.preventDefault();
+},{passive:false});
+function endTouch(t){
+  if(touch.active && t.identifier===touch.id){ touch.active=false; touch.dx=0; touch.dy=0; }
+  if(tapCandidate && t.identifier===tapCandidate.id){
+    const held = performance.now() - tapCandidate.t;
+    const moved = Math.hypot(t.clientX - tapCandidate.cx, t.clientY - tapCandidate.cy);
+    // a quick, still tap acts as "walk here" even in the joystick zone
+    if(held < 260 && moved < 16 && state.running && !shopOpen && !state.paused && !state.dayOver){
+      player.moveTarget = {x:tapCandidate.x, y:tapCandidate.y, interact: stationNearPoint(tapCandidate.x, tapCandidate.y)};
+    }
+    tapCandidate = null;
+  }
+}
+addEventListener("touchend", e=>{ for(const t of e.changedTouches) endTouch(t); });
+addEventListener("touchcancel", e=>{ for(const t of e.changedTouches) endTouch(t); });
+document.getElementById("actBtn").addEventListener("touchstart", e=>{ tryInteract(); e.preventDefault(); },{passive:false});
+
+/* mouse: click anywhere to walk there; clicking a station auto-interacts on arrival */
+function stationNearPoint(x,y){
+  for(const s of flavorStations()) if(Math.hypot(s.x-x, s.y-y) < 55) return true;
+  for(const s of toppingStations()) if(Math.hypot(s.x-x, s.y-y) < 55) return true;
+  if(Math.hypot(SERVE_POINT.x-x, SERVE_POINT.y-y) < 82) return true;
+  return false;
+}
+cv.addEventListener("mousedown", e=>{
+  if(!state.running || shopOpen || state.paused || state.dayOver) return;
+  const rect = cv.getBoundingClientRect();
+  const x = (e.clientX-rect.left) * (W/rect.width);
+  const y = (e.clientY-rect.top) * (H/rect.height);
+  player.moveTarget = {x, y, interact: stationNearPoint(x,y)};
+});
+
+/* ---------------- Helpers ---------------- */
+const unlockedFlavorList = ()=>FLAVORS.filter(f=>state.unlockedFlavors.has(f.id));
+const unlockedToppingList = ()=>TOPPINGS.filter(t=>state.unlockedToppings.has(t.id));
+const dist = (a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+function addFloat(x,y,txt,color="#e0518f"){ floats.push({x,y,txt,color,life:1.2}); }
+function burst(x,y,n,colors){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, s = 60+Math.random()*140;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.8+Math.random()*.5,
+      color:colors[Math.floor(Math.random()*colors.length)], r:2+Math.random()*3});
+  }
+}
+
+/* ---------------- Customers ---------------- */
+function makeOrder(){
+  const flavor = unlockedFlavorList()[Math.floor(Math.random()*unlockedFlavorList().length)];
+  const tops = unlockedToppingList();
+  // never ask for more toppings than are unlocked (infinite-loop guard)
+  const n = Math.min(tops.length, 1 + (Math.random() < 0.45 ? 1 : 0));
+  const picked = [];
+  let guard = 0;
+  while(picked.length < n && guard++ < 50){
+    const t = tops[Math.floor(Math.random()*tops.length)];
+    if(!picked.includes(t)) picked.push(t);
+  }
+  return {flavor, toppings:picked};
+}
+function spawnCustomer(){
+  const slot = customers.length;
+  if(slot >= QUEUE.length) return;
+  const maxWait = 60 * (state.perks.has("bench") ? 1.4 : 1);
+  customers.push({
+    x:DOOR.x + DOOR.w/2, y:H+30, r:15,
+    color:custColors[Math.floor(Math.random()*custColors.length)],
+    order:makeOrder(), patience:maxWait, maxPatience:maxWait,
+    slot, mood:"happy", leaving:false, wobble:Math.random()*6,
+  });
+}
+function removeCustomer(c){
+  customers = customers.filter(x=>x!==c);
+  customers.forEach((x,i)=>x.slot=i);
+}
+
+/* ---------------- Interaction ---------------- */
+function nearestStation(){
+  let best=null, bd=1e9;
+  for(const s of flavorStations()){
+    const d = dist(player,s);
+    if(d < s.r+22 && d<bd){ bd=d; best={type:"flavor", obj:s}; }
+  }
+  for(const s of toppingStations()){
+    const d = dist(player,s);
+    if(d < s.r+22 && d<bd){ bd=d; best={type:"topping", obj:s}; }
+  }
+  if(dist(player,SERVE_POINT) < 80) best = {type:"serve"};
+  return best;
+}
+function tryInteract(){
+  if(!state.running || shopOpen || state.paused || state.dayOver) return;
+  const st = nearestStation();
+  if(!st) return;
+  if(st.type==="flavor"){
+    const f = st.obj.flavor;
+    if(!state.unlockedFlavors.has(f.id)){ addFloat(player.x,player.y-30,"🔒 Buy in Shop!","#7d5a80"); return; }
+    state.carried = {flavor:f, toppings:[]};
+    addFloat(player.x, player.y-34, f.emoji+" "+f.name, "#e0518f");
+    sfx.grab(); updateCupDock();
+  } else if(st.type==="topping"){
+    const t = st.obj.topping;
+    if(!state.unlockedToppings.has(t.id)){ addFloat(player.x,player.y-30,"🔒 Buy in Shop!","#7d5a80"); return; }
+    if(!state.carried.flavor){ addFloat(player.x,player.y-34,"Pick a flavor first!","#7d5a80"); return; }
+    if(state.carried.toppings.length>=2){ addFloat(player.x,player.y-34,"Cup is full!","#7d5a80"); return; }
+    if(state.carried.toppings.includes(t)){ addFloat(player.x,player.y-34,"Already in!","#7d5a80"); return; }
+    state.carried.toppings.push(t);
+    addFloat(player.x, player.y-34, t.emoji+" "+t.name, "#e0518f");
+    sfx.grab(); updateCupDock();
+  } else if(st.type==="serve"){
+    serveFront();
+  }
+}
+function serveFront(){
+  const c = customers.find(x=>x.slot===0 && !x.leaving);
+  if(!c){ addFloat(player.x,player.y-34,"No customer yet","#7d5a80"); return; }
+  if(!state.carried.flavor){ addFloat(player.x,player.y-34,"Empty cup!","#7d5a80"); return; }
+  const okFlavor = state.carried.flavor.id === c.order.flavor.id;
+  const okTops = state.carried.toppings.length === c.order.toppings.length &&
+                 c.order.toppings.every(t=>state.carried.toppings.some(x=>x.id===t.id));
+  if(okFlavor && okTops){
+    const tipMult = state.perks.has("tips") ? 1.5 : 1;
+    const base = 5 + c.order.toppings.length*2;
+    const tip = Math.round((1 + 4*(c.patience/c.maxPatience)) * tipMult);
+    const total = base + tip;
+    state.money += total; state.served++; state.dailyEarned += total; state.dailyServed++;
+    addFloat(c.x, c.y-46, "+$"+total, "#1fa97c");
+    if(tip>=4) addFloat(c.x, c.y-66, "TIP $"+tip+" ✨","#ffaa00");
+    burst(c.x, c.y-20, 16, ["#ff5da0","#ffd166","#8fe3cf","#b28dff"]);
+    sfx.serve(); setTimeout(sfx.coin, 150);
+    c.mood="happy"; c.leaving=true;
+    removeCustomer(c);
+    // next customer in line gets their patience fully restored
+    const next = customers.find(x=>x.slot===0 && !x.leaving);
+    if(next){
+      next.patience = next.maxPatience;
+      next.mood = "happy";
+      addFloat(next.x, next.y-52, "⏳ fresh timer!", "#1fa97c");
+    }
+    state.carried = {flavor:null, toppings:[]};
+    updateCupDock(); updateHUD();
+  } else {
+    c.patience = Math.max(1, c.patience - 8);
+    addFloat(c.x, c.y-46, okFlavor?"Wrong toppings!":"Wrong flavor!", "#e0455a");
+    c.mood = "sad"; setTimeout(()=>{ if(customers.includes(c)) c.mood = c.patience < c.maxPatience*0.35 ? "angry":"sad"; }, 900);
+    sfx.wrong();
+  }
+}
+
+/* ---------------- Shop UI ---------------- */
+let shopOpen = false;
+function toggleShop(force){
+  shopOpen = force!==undefined ? force : !shopOpen;
+  document.getElementById("shop").classList.toggle("show", shopOpen);
+  if(shopOpen) renderShop();
+}
+
+/* ---------------- Pause & days ---------------- */
+function setPaused(v){
+  state.paused = v;
+  document.getElementById("pauseOv").classList.toggle("show", v);
+}
+function endDay(){
+  state.dayOver = true;
+  document.getElementById("deDay").textContent = state.day;
+  document.getElementById("deEarned").textContent = "$"+state.dailyEarned;
+  document.getElementById("deServed").textContent = state.dailyServed;
+  document.getElementById("deLost").textContent = state.dailyLost;
+  document.getElementById("deTotal").textContent = "$"+state.money;
+  document.getElementById("nextDayBtn").textContent = "▶ Start Day "+(state.day+1);
+  document.getElementById("dayEnd").classList.add("show");
+  sfx.coin(); setTimeout(()=>beep(659,.15), 200); setTimeout(()=>beep(523,.25), 380);
+}
+function startNextDay(){
+  state.day++; state.dayTime = 0; state.dayOver = false;
+  state.dailyEarned = 0; state.dailyServed = 0; state.dailyLost = 0;
+  customers = []; spawnTimer = 2.5;
+  document.getElementById("dayEnd").classList.remove("show");
+  updateHUD();
+}
+document.getElementById("pauseBtn").addEventListener("click", function(){
+  this.blur();
+  if(state.running && !state.dayOver) setPaused(!state.paused);
+});
+document.getElementById("resumeBtn").addEventListener("click", function(){ this.blur(); setPaused(false); });
+document.getElementById("musicBtn").addEventListener("click", function(){ this.blur(); toggleMusic(); });
+document.getElementById("nextDayBtn").addEventListener("click", function(){ this.blur(); startNextDay(); });
+document.getElementById("dayShopBtn").addEventListener("click", function(){ this.blur(); toggleShop(true); });
+document.getElementById("shopBtn").addEventListener("click", function(){ this.blur(); toggleShop(); });
+document.getElementById("closeShop").addEventListener("click", function(){ this.blur(); toggleShop(false); });
+
+function itemCard(ico,name,desc,price,owned,canAfford,onBuy){
+  const d = document.createElement("div");
+  d.className = "item" + (owned?" owned":"");
+  d.innerHTML = `<div class="ico">${ico}</div><div class="nm">${name}</div><div class="ds">${desc}</div>`;
+  if(owned){
+    const t = document.createElement("div"); t.className="tag"; t.textContent="✓ Owned"; d.appendChild(t);
+  } else {
+    const b = document.createElement("button");
+    b.textContent = "Buy $"+price;
+    b.disabled = !canAfford;
+    b.addEventListener("click", ()=>{ onBuy(); });
+    d.appendChild(b);
+  }
+  return d;
+}
+function renderShop(){
+  document.getElementById("shopMoney").textContent = "$"+state.money;
+  const body = document.getElementById("shopBody");
+  body.innerHTML = "";
+  const mk = (title, items, kind)=>{
+    const sec = document.createElement("div"); sec.className="shopSection";
+    sec.innerHTML = `<h3>${title}</h3>`;
+    const grid = document.createElement("div"); grid.className="grid";
+    items.forEach(it=>{
+      const owned = kind==="flavor" ? state.unlockedFlavors.has(it.id)
+                  : kind==="topping" ? state.unlockedToppings.has(it.id)
+                  : state.perks.has(it.id);
+      grid.appendChild(itemCard(it.emoji, it.name, it.desc||"", it.price, owned, state.money>=it.price, ()=>{
+        state.money -= it.price;
+        if(kind==="flavor") state.unlockedFlavors.add(it.id);
+        else if(kind==="topping") state.unlockedToppings.add(it.id);
+        else state.perks.add(it.id);
+        sfx.buy(); updateHUD(); renderShop();
+      }));
+    });
+    sec.appendChild(grid); body.appendChild(sec);
+  };
+  mk("🧊 Yogurt Flavors", FLAVORS.filter(f=>f.price>0), "flavor");
+  mk("🍡 Topping Bar", TOPPINGS.filter(t=>t.price>0), "topping");
+  mk("⭐ Shop Perks", PERKS.map(p=>({...p})), "perk");
+}
+
+/* ---------------- HUD ---------------- */
+function updateHUD(){
+  document.getElementById("money").textContent = "$"+state.money;
+  document.getElementById("served").textContent = state.served;
+  document.getElementById("lost").textContent = state.lost;
+}
+function updateCupDock(){
+  const el = document.getElementById("cupInfo");
+  const c = state.carried;
+  if(!c.flavor){ el.innerHTML = "empty — grab a flavor!"; return; }
+  const tops = c.toppings.length ? c.toppings.map(t=>t.emoji).join(" ") : "—";
+  el.innerHTML = `<span style="width:14px;height:14px;border-radius:50%;display:inline-block;background:${c.flavor.color};border:2px solid #e0518f"></span> ${c.flavor.name} · ${tops}`;
+}
+function showHint(html){
+  const h = document.getElementById("hint");
+  h.innerHTML = html; h.classList.toggle("on", !!html);
+}
+
+/* ---------------- Update ---------------- */
+function update(dt){
+  // day clock
+  if(!state.dayOver){
+    state.dayTime += dt;
+    if(state.dayTime >= state.dayLength){ state.dayTime = state.dayLength; endDay(); return; }
+  }
+
+  // player movement
+  let mx=0,my=0;
+  if(keys["w"]||keys["arrowup"]) my-=1;
+  if(keys["s"]||keys["arrowdown"]) my+=1;
+  if(keys["a"]||keys["arrowleft"]) mx-=1;
+  if(keys["d"]||keys["arrowright"]) mx+=1;
+  if(touch.active){ mx+=touch.dx; my+=touch.dy; }
+  const len = Math.hypot(mx,my);
+  const spd = player.speed * (state.perks.has("speed")?1.3:1);
+  if(len>0){
+    mx/=len; my/=len;
+    player.x += mx*spd*dt; player.y += my*spd*dt;
+    player.face = Math.atan2(my,mx); player.bob += dt*10;
+  }
+  // clamp + counter collision
+  player.x = Math.max(FLOOR.x+player.r, Math.min(FLOOR.x+FLOOR.w-player.r, player.x));
+  player.y = Math.max(FLOOR.y+player.r, Math.min(FLOOR.y+FLOOR.h-player.r, player.y));
+  const cx = Math.max(COUNTER.x, Math.min(COUNTER.x+COUNTER.w, player.x));
+  const cy = Math.max(COUNTER.y, Math.min(COUNTER.y+COUNTER.h, player.y));
+  const dd = Math.hypot(player.x-cx, player.y-cy);
+  if(dd < player.r){
+    if(dd < 0.001){
+      // center is inside the counter: push out via the shortest axis
+      const left = player.x - COUNTER.x, right = COUNTER.x+COUNTER.w - player.x;
+      const top = player.y - COUNTER.y, bottom = COUNTER.y+COUNTER.h - player.y;
+      const m = Math.min(left, right, top, bottom);
+      if(m === top) player.y = COUNTER.y - player.r;
+      else if(m === bottom) player.y = COUNTER.y + COUNTER.h + player.r;
+      else if(m === left) player.x = COUNTER.x - player.r;
+      else player.x = COUNTER.x + COUNTER.w + player.r;
+    } else {
+      const push = (player.r-dd)/dd;
+      player.x += (player.x-cx)*push; player.y += (player.y-cy)*push;
+    }
+  }
+  // safety net: never let position become NaN (would freeze the game)
+  if(!isFinite(player.x) || !isFinite(player.y)){ player.x = 480; player.y = 182; }
+
+  // tap-to-move target
+  if(player.moveTarget){
+    const t = player.moveTarget;
+    const d = Math.hypot(t.x-player.x, t.y-player.y);
+    if(d < 10){
+      player.moveTarget = null;
+      if(t.interact) tryInteract();
+    } else if(len === 0 && !touch.active){
+      player.x += (t.x-player.x)/d * spd*dt;
+      player.y += (t.y-player.y)/d * spd*dt;
+      player.face = Math.atan2(t.y-player.y, t.x-player.x);
+      player.bob += dt*10;
+    } else {
+      player.moveTarget = null; // manual input overrides tap
+    }
+  }
+
+  // spawning
+  spawnTimer -= dt;
+  const rate = Math.max(2.2, 6.5 - state.served*0.06) * (state.perks.has("neon")?0.7:1);
+  if(spawnTimer<=0){ spawnCustomer(); spawnTimer = rate*(0.7+Math.random()*0.6); }
+
+  // customers
+  for(const c of [...customers]){
+    c.wobble += dt*4;
+    const target = c.leaving ? {x:DOOR.x+DOOR.w/2, y:H+40} : QUEUE[Math.min(c.slot, QUEUE.length-1)];
+    const d = dist(c,target);
+    if(d>4){
+      const vx=(target.x-c.x)/d, vy=(target.y-c.y)/d;
+      c.x += vx*Math.min(120*dt, d); c.y += vy*Math.min(120*dt, d);
+    }
+    if(c.leaving){ if(c.y > H+20) removeCustomer(c); continue; }
+    if(d<=4){
+      c.patience -= dt;
+      if(c.patience <= 0){
+        c.leaving = true; state.lost++; state.dailyLost++;
+        addFloat(c.x, c.y-46, "😠 left!", "#e0455a");
+        sfx.angry(); updateHUD();
+      }
+    }
+  }
+
+  // particles / floats
+  particles = particles.filter(p=>{
+    p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=320*dt; return p.life>0;
+  });
+  floats = floats.filter(f=>{ f.life-=dt; f.y-=34*dt; return f.life>0; });
+
+  // contextual hint
+  if(shopOpen){ showHint(""); return; }
+  const st = nearestStation();
+  if(!st) showHint("");
+  else if(st.type==="flavor") showHint(`<kbd>E</kbd> Grab <b>${st.obj.flavor.name}</b> ${st.obj.flavor.emoji}`);
+  else if(st.type==="topping") showHint(`<kbd>E</kbd> Add <b>${st.obj.topping.name}</b> ${st.obj.topping.emoji}`);
+  else if(st.type==="serve") showHint(`<kbd>E</kbd> Serve ${customers.some(c=>c.slot===0)?"customer":"… wait for a customer"}`);
+}
+
+/* ---------------- Render ---------------- */
+function draw(){
+  // wall
+  const wg = ctx.createLinearGradient(0,0,0,160);
+  wg.addColorStop(0,"#ffd9ea"); wg.addColorStop(1,"#ffc3dd");
+  ctx.fillStyle = wg; ctx.fillRect(0,0,W,160);
+  // sign
+  ctx.save();
+  ctx.font = "900 34px 'Trebuchet MS',sans-serif"; ctx.textAlign="center";
+  ctx.fillStyle = state.perks.has("neon") ? "#ff2f8f" : "#fff";
+  ctx.shadowColor = state.perks.has("neon") ? "#ff8fc4" : "#e0518f"; ctx.shadowBlur = state.perks.has("neon")?22:8;
+  ctx.fillText("🍦 POP & SWIRL", W/2, 52);
+  ctx.shadowBlur = 0;
+  ctx.font = "700 14px 'Trebuchet MS',sans-serif"; ctx.fillStyle = "#a3567f";
+  ctx.fillText("popping boba · jelly · 7 flavors", W/2, 78);
+  ctx.restore();
+  // menu board
+  ctx.fillStyle = "#4a2b4f"; roundRect(700,16,180,64,12,true);
+  ctx.fillStyle = "#ffd6e8"; ctx.font="700 12px 'Trebuchet MS',sans-serif"; ctx.textAlign="left";
+  ctx.fillText("TODAY'S SPECIAL", 716, 38);
+  ctx.fillStyle = "#fff"; ctx.font="800 15px 'Trebuchet MS',sans-serif";
+  ctx.fillText("Taro + Boba  $11", 716, 62);
+
+  // floor tiles
+  ctx.fillStyle = "#fff6fb"; ctx.fillRect(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h);
+  ctx.strokeStyle = "#f7dcea"; ctx.lineWidth = 1;
+  for(let x=FLOOR.x; x<=FLOOR.x+FLOOR.w; x+=48){ ctx.beginPath(); ctx.moveTo(x,FLOOR.y); ctx.lineTo(x,FLOOR.y+FLOOR.h); ctx.stroke(); }
+  for(let y=FLOOR.y; y<=FLOOR.y+FLOOR.h; y+=48){ ctx.beginPath(); ctx.moveTo(FLOOR.x,y); ctx.lineTo(FLOOR.x+FLOOR.w,y); ctx.stroke(); }
+
+  // rug at door
+  ctx.fillStyle = "#ffe9a8"; roundRect(DOOR.x-14, 540, DOOR.w+28, 44, 12, true);
+  ctx.fillStyle = "#c99a2e"; ctx.font="800 12px 'Trebuchet MS',sans-serif"; ctx.textAlign="center";
+  ctx.fillText("WELCOME!", DOOR.x+DOOR.w/2, 566);
+  // door
+  ctx.fillStyle = "#8fe3cf"; roundRect(DOOR.x, 580, DOOR.w, 20, 6, true);
+
+  // plants decor
+  drawPlant(60, 545); drawPlant(W-60, 545);
+  if(state.perks.has("bench")){ // bench
+    ctx.fillStyle="#c9a3ff"; roundRect(150, 480, 90, 26, 10, true);
+    ctx.fillStyle="#7d5a80"; ctx.font="700 11px 'Trebuchet MS',sans-serif"; ctx.fillText("🛋️ comfy bench", 195, 497);
+  }
+
+  // flavor freezers (left wall)
+  ctx.fillStyle = "#e8f7ff"; roundRect(14, 172, 96, FLAVORS.length*58+16, 14, true);
+  ctx.fillStyle = "#4a7d9b"; ctx.font="800 11px 'Trebuchet MS',sans-serif"; ctx.textAlign="center";
+  ctx.fillText("FREEZERS", 62, 190);
+  for(const s of flavorStations()){
+    const unlocked = state.unlockedFlavors.has(s.flavor.id);
+    ctx.fillStyle = unlocked ? s.flavor.color : "#d8d3da";
+    ctx.beginPath(); ctx.arc(s.x, s.y+6, 22, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.stroke();
+    ctx.font = "18px serif"; ctx.textAlign="center";
+    ctx.fillText(unlocked ? s.flavor.emoji : "🔒", s.x, s.y+12);
+    ctx.fillStyle = "#5b4260"; ctx.font="700 9.5px 'Trebuchet MS',sans-serif";
+    ctx.fillText(s.flavor.name, s.x, s.y+38);
+    if(unlocked && dist(player,s) < s.r+22){
+      ctx.strokeStyle="#ff5da0"; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(s.x, s.y+6, 27, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+  // topping bar (right wall)
+  ctx.fillStyle = "#f0ffe9"; roundRect(W-110, 162, 96, TOPPINGS.length*66+16, 14, true);
+  ctx.fillStyle = "#3f8f5f"; ctx.font="800 11px 'Trebuchet MS',sans-serif"; ctx.textAlign="center";
+  ctx.fillText("TOPPINGS", W-62, 180);
+  for(const s of toppingStations()){
+    const unlocked = state.unlockedToppings.has(s.topping.id);
+    ctx.fillStyle = unlocked ? "#fff" : "#d8d3da";
+    roundRect(s.x-22, s.y-14, 44, 40, 10, true);
+    ctx.strokeStyle = unlocked ? "#8fe3cf" : "#bbb"; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.font="18px serif"; ctx.fillText(unlocked ? s.topping.emoji : "🔒", s.x, s.y+12);
+    ctx.fillStyle="#5b4260"; ctx.font="700 9.5px 'Trebuchet MS',sans-serif";
+    ctx.fillText(s.topping.name, s.x, s.y+38);
+    if(unlocked && dist(player,s) < s.r+22){
+      ctx.strokeStyle="#39c6a5"; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(s.x, s.y+6, 27, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+  // staff aisle mat behind the counter
+  ctx.fillStyle = "#dff1fb"; roundRect(COUNTER.x-40, 156, COUNTER.w+80, COUNTER.y-164, 10, true);
+  ctx.fillStyle = "#7fa8c9"; ctx.font="800 10px 'Trebuchet MS',sans-serif"; ctx.textAlign="center";
+  ctx.fillText("— STAFF AISLE —", COUNTER.x+COUNTER.w/2, 171);
+
+  // counter
+  const cg = ctx.createLinearGradient(0,COUNTER.y,0,COUNTER.y+COUNTER.h);
+  cg.addColorStop(0,"#ffb0d0"); cg.addColorStop(1,"#ff8ab9");
+  ctx.fillStyle = cg; roundRect(COUNTER.x, COUNTER.y, COUNTER.w, COUNTER.h, 16, true);
+  ctx.fillStyle = "#fff"; roundRect(COUNTER.x+10, COUNTER.y+10, COUNTER.w-20, 18, 9, true);
+  ctx.fillStyle = "#a3386a"; ctx.font="900 16px 'Trebuchet MS',sans-serif"; ctx.textAlign="center";
+  ctx.fillText("CASHIER", COUNTER.x+COUNTER.w/2, COUNTER.y+24);
+  // register
+  ctx.font="22px serif"; ctx.fillText("🧾", COUNTER.x+COUNTER.w-34, COUNTER.y+52);
+  ctx.fillText("🍰", COUNTER.x+30, COUNTER.y+52);
+  // serve mat (on the counter — staff serve from behind)
+  ctx.strokeStyle = "#ffcf5c"; ctx.setLineDash([7,6]); ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(SERVE_POINT.x, SERVE_POINT.y, 27, 0, Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#b8860b"; ctx.font="900 10px 'Trebuchet MS',sans-serif";
+  ctx.fillText("SERVE", SERVE_POINT.x, SERVE_POINT.y+4);
+
+  // customers (sorted by y so overlap looks right)
+  [...customers].sort((a,b)=>a.y-b.y).forEach(drawCustomer);
+
+  // player
+  drawPlayer();
+
+  // particles
+  for(const p of particles){
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // floating text
+  for(const f of floats){
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+    ctx.font = "800 15px 'Trebuchet MS',sans-serif"; ctx.textAlign="center";
+    ctx.strokeStyle="#fff"; ctx.lineWidth=3.5; ctx.strokeText(f.txt, f.x, f.y);
+    ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // joystick indicator
+  if(touch.active){
+    ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(touch.ox, touch.oy, 34, 0, Math.PI*2); ctx.stroke();
+  }
+
+  // HUD clock
+  drawClock(); updateClockText();
+}
+function drawPlayer(){
+  const p = player, bob = Math.sin(p.bob)*2;
+  ctx.save();
+  // shadow
+  ctx.fillStyle="rgba(74,43,79,.18)";
+  ctx.beginPath(); ctx.ellipse(p.x, p.y+18, 16, 6, 0, 0, Math.PI*2); ctx.fill();
+  // body
+  const g = ctx.createLinearGradient(p.x, p.y-16+bob, p.x, p.y+16+bob);
+  g.addColorStop(0,"#ff9ec6"); g.addColorStop(1,"#e0518f");
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.arc(p.x, p.y+bob, p.r, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2.5; ctx.stroke();
+  // chef hat
+  ctx.fillStyle="#fff";
+  ctx.beginPath(); ctx.arc(p.x-7, p.y-16+bob, 6, 0, Math.PI*2);
+  ctx.arc(p.x, p.y-19+bob, 7, 0, Math.PI*2);
+  ctx.arc(p.x+7, p.y-16+bob, 6, 0, Math.PI*2); ctx.fill();
+  ctx.fillRect(p.x-9, p.y-15+bob, 18, 5);
+  // face
+  ctx.fillStyle="#4a2b4f";
+  const ex = Math.cos(p.face)*3, ey = Math.sin(p.face)*2;
+  ctx.beginPath(); ctx.arc(p.x-5+ex, p.y-2+bob+ey, 2.2, 0, Math.PI*2);
+  ctx.arc(p.x+5+ex, p.y-2+bob+ey, 2.2, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#4a2b4f"; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.arc(p.x+ex, p.y+4+bob+ey, 4.5, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  // carried cup
+  const c = state.carried;
+  if(c.flavor){
+    const cy = p.y - 34 + bob;
+    ctx.fillStyle="#fff"; ctx.strokeStyle="#e0518f"; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(p.x-9, cy-8); ctx.lineTo(p.x+9, cy-8); ctx.lineTo(p.x+6, cy+9); ctx.lineTo(p.x-6, cy+9);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c.flavor.color;
+    ctx.beginPath(); ctx.arc(p.x, cy-8, 9, Math.PI, 0); ctx.fill();
+    c.toppings.forEach((t,i)=>{
+      ctx.font="9px serif"; ctx.textAlign="center";
+      ctx.fillText(t.emoji, p.x-5+i*10, cy-14);
+    });
+  }
+  ctx.restore();
+}
+function drawCustomer(c){
+  const wob = Math.sin(c.wobble)*1.5;
+  ctx.save();
+  ctx.fillStyle="rgba(74,43,79,.15)";
+  ctx.beginPath(); ctx.ellipse(c.x, c.y+17, 14, 5, 0, 0, Math.PI*2); ctx.fill();
+  // body
+  ctx.fillStyle = c.color;
+  ctx.beginPath(); ctx.arc(c.x, c.y+wob, c.r, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+  // face by mood
+  ctx.fillStyle="#4a2b4f";
+  ctx.beginPath(); ctx.arc(c.x-4, c.y-3+wob, 2, 0, Math.PI*2); ctx.arc(c.x+4, c.y-3+wob, 2, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#4a2b4f"; ctx.lineWidth=1.5; ctx.beginPath();
+  if(c.mood==="happy"){ ctx.arc(c.x, c.y+3+wob, 4.5, 0.15*Math.PI, 0.85*Math.PI); }
+  else if(c.mood==="sad"){ ctx.arc(c.x, c.y+8+wob, 4.5, 1.15*Math.PI, 1.85*Math.PI); }
+  else { ctx.moveTo(c.x-4, c.y+6+wob); ctx.lineTo(c.x+4, c.y+6+wob); }
+  ctx.stroke();
+  // order bubble (only while waiting)
+  if(!c.leaving && c.slot===0){
+    const bx = c.x+26, by = c.y-46;
+    ctx.fillStyle="#fff"; ctx.strokeStyle="#e6cddd"; ctx.lineWidth=2;
+    roundRect(bx-8, by-20, 96, 40, 12, true, true);
+    ctx.beginPath(); ctx.moveTo(bx-4, by+16); ctx.lineTo(bx-14, by+26); ctx.lineTo(bx+6, by+20); ctx.closePath();
+    ctx.fillStyle="#fff"; ctx.fill();
+    // flavor dot
+    ctx.fillStyle = c.order.flavor.color; ctx.strokeStyle="#e0518f"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(bx+8, by, 11, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.font="12px serif"; ctx.textAlign="center"; ctx.fillText(c.order.flavor.emoji, bx+8, by+4);
+    c.order.toppings.forEach((t,i)=>{
+      ctx.font="16px serif"; ctx.fillText(t.emoji, bx+36+i*22, by+6);
+    });
+    if(c.order.toppings.length===2){}
+    // patience bar
+    const pw = 80, ratio = Math.max(0, c.patience/c.maxPatience);
+    ctx.fillStyle="#eee"; roundRect(bx-4, by+22, pw, 7, 4, true);
+    ctx.fillStyle = ratio>0.5 ? "#5ad48f" : ratio>0.25 ? "#ffcf5c" : "#ff5d6c";
+    if(ratio>0){ roundRect(bx-4, by+22, pw*ratio, 7, 4, true); }
+  }
+  ctx.restore();
+}
+function drawPlant(x,y){
+  ctx.font="26px serif"; ctx.textAlign="center";
+  ctx.fillText("🪴", x, y);
+}
+function roundRect(x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+  if(fill) ctx.fill();
+  if(stroke) ctx.stroke();
+}
+
+/* ---------------- Clock ---------------- */
+const clockCv = document.getElementById("clockCv");
+const cctx = clockCv.getContext("2d");
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+clockCv.width = 34 * DPR; clockCv.height = 34 * DPR; // crisp on retina
+cctx.scale(DPR, DPR);                                  // draw in 34x34 space
+function dayFrac(){ return Math.min(1, state.dayTime / state.dayLength); }
+function gameHours(){ return DAY_OPEN_HOUR + (DAY_CLOSE_HOUR - DAY_OPEN_HOUR) * dayFrac(); }
+function drawClock(){
+  const c = cctx;
+  c.clearRect(0,0,34,34);
+  c.fillStyle="#fff"; c.strokeStyle="#f0cadd"; c.lineWidth=2;
+  c.beginPath(); c.arc(17,17,13,0,Math.PI*2); c.fill(); c.stroke();
+  const frac = dayFrac(), h = gameHours();
+  const hAng = ((h%12)/12)*Math.PI*2 - Math.PI/2;
+  const mAng = ((h*60)%60)/60*Math.PI*2 - Math.PI/2;
+  c.strokeStyle="#4a2b4f"; c.lineCap="round";
+  c.lineWidth=2.2;
+  c.beginPath(); c.moveTo(17,17); c.lineTo(17+Math.cos(hAng)*6, 17+Math.sin(hAng)*6); c.stroke();
+  c.lineWidth=1.4;
+  c.beginPath(); c.moveTo(17,17); c.lineTo(17+Math.cos(mAng)*9.5, 17+Math.sin(mAng)*9.5); c.stroke();
+  c.fillStyle="#e0518f"; c.beginPath(); c.arc(17,17,1.6,0,Math.PI*2); c.fill();
+  // day progress ring
+  c.strokeStyle="#ffcf5c"; c.lineWidth=2.6;
+  c.beginPath(); c.arc(17,17,15,-Math.PI/2, -Math.PI/2 + frac*Math.PI*2); c.stroke();
+}
+function updateClockText(){
+  const h = gameHours();
+  const hh = Math.floor(h), mm = Math.floor((h-hh)*60);
+  const ampm = hh >= 12 ? "PM" : "AM";
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  document.getElementById("clockTime").textContent = h12+":"+String(mm).padStart(2,"0")+" "+ampm;
+  document.getElementById("dayNum").textContent = state.day;
+}
+
+/* ---------------- Loop ---------------- */
+let last = 0;
+function loop(t){
+  const dt = Math.min(0.05, (t-last)/1000 || 0); last = t;
+  if(state.running && !shopOpen && !state.paused && !state.dayOver) update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("startBtn").addEventListener("click", function(){
+  this.blur(); // so Space/E don't re-trigger the button
+  document.getElementById("title").classList.remove("show");
+  state.running = true;
+  if(!AC) beep(1); // unlock audio
+  else if(AC.state === "suspended") AC.resume(); // iOS: resume on gesture
+  musicOn = true; initMusic(); updateMusicBtn(); // start the background music
+  spawnCustomer(); spawnTimer = 3;
+});
+
+updateHUD(); updateCupDock();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
