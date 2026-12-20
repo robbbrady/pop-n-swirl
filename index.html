@@ -1131,6 +1131,14 @@ document.getElementById("startBtn").addEventListener("click", function(){
 
 updateHUD(); updateCupDock();
 requestAnimationFrame(loop);
+
+/* Keep the page fresh: a service worker fetches network-first, so updates
+   appear on refresh and the game still works offline after the first visit. */
+if("serviceWorker" in navigator && location.protocol === "https:"){
+  addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
 </script>
 </body>
 </html>
