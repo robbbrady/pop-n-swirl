@@ -9,7 +9,7 @@ A cozy, single-file arcade game: run your own frozen-yogurt shop. Grab flavors f
 | Action | Desktop | Mobile |
 |---|---|---|
 | Move | WASD / arrow keys, or click to walk | Left-side floating joystick, or tap to walk |
-| Grab / serve | E or Space | Big **E** button |
+| Grab / serve | E or Space | Tap a station — walk over & auto-interact |
 | Pause | P | ⏸️ button |
 | Shop | B | 🛍️ button |
 

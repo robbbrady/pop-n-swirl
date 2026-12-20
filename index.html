@@ -172,14 +172,7 @@
   .item.owned .tag{font-size:11px;font-weight:800;color:#1fa97c;}
 
   /* ---------- Touch controls ---------- */
-  #touch{position:absolute;inset:0;z-index:6;pointer-events:none;display:none;}
-  #actBtn{
-    position:absolute;right:18px;bottom:18px;width:74px;height:74px;border-radius:50%;
-    background:linear-gradient(135deg,#ff5da0,#b28dff);color:#fff;font-weight:900;font-size:22px;
-    display:flex;align-items:center;justify-content:center;pointer-events:auto;
-    box-shadow:0 8px 20px rgba(224,81,143,.5);border:3px solid #fff;
-  }
-  @media (pointer:coarse){#touch{display:block;}}
+  /* none needed: left-side floating joystick + tap-to-walk (auto-interacts at stations) */
 
   /* ---------- Small screens / phones ---------- */
   @media (max-width:640px){
@@ -187,7 +180,6 @@
     .pill{padding:4px 10px;border-width:1.5px;}
     #pauseBtn,#musicBtn,#shopBtn{padding:6px 12px;}
     #cupDock{min-width:118px;padding:5px 9px;bottom:8px;left:8px;}
-    #actBtn{width:86px;height:86px;font-size:26px;right:12px;bottom:12px;}
     #hint{bottom:8px;font-size:11px;padding:6px 12px;}
     /* keep the title card short & its button always on screen */
     #title .card{padding:16px 14px;max-height:96%;}
@@ -233,8 +225,6 @@
     <div id="hint"></div>
     <div id="rotateHint">↻ Rotate your phone for a bigger view</div>
 
-    <div id="touch"><div id="actBtn">E</div></div>
-
     <!-- Title screen -->
     <div class="overlay show" id="title">
       <div class="card">
@@ -243,7 +233,7 @@
         <div class="howto">
           🕹️ <b>Move</b> with <b>WASD / arrows</b> (or touch joystick)<br>
           🧊 <b>Grab flavor</b> at a freezer, 🍡 <b>add toppings</b> at the bar<br>
-          🤲 Press <b>E / Space</b> to grab, then serve at the counter<br>
+          🤲 Press <b>E / Space</b> to grab, then serve at the counter — or just <b>tap a station</b> 📱<br>
           ⏳ Match the order in the bubble before patience runs out!<br>
           💰 Earn cash → unlock new <b>flavors, toppings &amp; perks</b> in the Shop
         </div>
@@ -519,7 +509,6 @@ function endTouch(t){
 }
 addEventListener("touchend", e=>{ for(const t of e.changedTouches) endTouch(t); });
 addEventListener("touchcancel", e=>{ for(const t of e.changedTouches) endTouch(t); });
-document.getElementById("actBtn").addEventListener("touchstart", e=>{ tryInteract(); e.preventDefault(); },{passive:false});
 
 /* mouse: click anywhere to walk there; clicking a station auto-interacts on arrival */
 function stationNearPoint(x,y){
